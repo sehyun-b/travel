@@ -1,0 +1,1747 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>복선이와 필수의 뉴질랜드 여행기</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Leaflet 지도 라이브러리 -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <style>
+        :root {
+            --bg-page: #ffffff;
+            --header-from: #f2f9fe;
+            --header-via: #f8fcff;
+            --header-to: #eef7fd;
+            --border-soft: #d9ecf9;
+            --border-card: #e1f0fa;
+            --accent-main: #7db9e3;
+            --accent-hover: #67aad9;
+            --accent-soft: #f0f8fe;
+            --accent-text: #2e668c;
+            --title-text: #1c3e54;
+            --badge-pnr: #74b2de;
+            --bar-1: #99ccef;
+            --bar-2: #95d6e0;
+        }
+        body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            background-color: var(--bg-page);
+            color: #1e293b;
+        }
+        .theme-header {
+            background: linear-gradient(135deg, var(--header-from) 0%, var(--header-via) 50%, var(--header-to) 100%);
+            border-bottom: 1px solid var(--border-soft);
+        }
+        .theme-title { color: var(--title-text); }
+        .theme-accent-text { color: var(--accent-text); }
+        .theme-border { border-color: var(--border-card); }
+        .theme-soft-bg { background-color: var(--accent-soft); }
+        .theme-btn-primary {
+            background-color: var(--accent-main);
+            color: #ffffff;
+        }
+        .theme-btn-primary:hover {
+            background-color: var(--accent-hover);
+        }
+        .theme-pnr-badge {
+            background-color: var(--badge-pnr);
+            color: #ffffff;
+        }
+        .theme-bar-1 { background-color: var(--bar-1); }
+        .theme-bar-2 { background-color: var(--bar-2); }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background-color: #ffffff;
+            }
+            .flight-card, .itinerary-card {
+                box-shadow: none !important;
+                border: 1px solid #e2e8f0 !important;
+                break-inside: avoid;
+            }
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        #nzTripMap {
+            z-index: 10;
+        }
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+            -webkit-text-size-adjust: 100%;
+        }
+        .leaflet-popup-content-wrapper {
+            border-radius: 14px;
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 상단 파스텔 헤더 -->
+    <header class="theme-header shadow-2xs transition-all duration-300">
+        <div class="max-w-5xl mx-auto px-3.5 sm:px-6 py-5 sm:py-9">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3.5 sm:gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white theme-accent-text text-xs font-semibold mb-2 border theme-border shadow-2xs">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+                        <span>NEW ZEALAND TRIP</span>
+                    </div>
+                    <h1 class="text-xl sm:text-3xl font-extrabold tracking-tight theme-title break-keep">
+                        복선이와 필수의 뉴질랜드 여행기
+                    </h1>
+                </div>
+
+                <!-- 액션 버튼 그룹 -->
+                <div class="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 no-print">
+                    <button id="toggleEditBtn" onclick="toggleEditMode()" class="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3.5 py-2.5 rounded-xl bg-white/90 hover:bg-white theme-accent-text text-xs sm:text-sm font-semibold transition border theme-border shadow-2xs">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path stroke-linecap="round" stroke-linejoin="round" d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        <span id="editBtnText" class="truncate">날짜·시간 수정</span>
+                    </button>
+                    <button onclick="copySchedule()" class="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3.5 py-2.5 rounded-xl theme-btn-primary text-xs sm:text-sm font-semibold transition shadow-2xs">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        <span class="truncate">전체 복사</span>
+                    </button>
+                    <button onclick="window.print()" class="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3.5 py-2.5 rounded-xl bg-white/90 hover:bg-white theme-accent-text text-xs sm:text-sm font-semibold transition border theme-border shadow-2xs">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                        <span class="truncate">인쇄</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 핵심 여정 요약 바 -->
+            <div class="mt-6 pt-5 border-t theme-border text-sm">
+                <div class="bg-white/80 backdrop-blur-xs rounded-2xl p-3.5 border theme-border inline-flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 w-full sm:w-auto">
+                    <div class="theme-accent-text text-xs font-medium">전체 여행 기간</div>
+                    <div class="font-bold text-base sm:text-lg theme-title flex items-center gap-2">
+                        <span>1/30(토) ~ 2/9(화)</span>
+                        <span class="px-2.5 py-0.5 rounded-full theme-soft-bg theme-accent-text text-xs font-bold border theme-border">10박 11일</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- 토스트 알림 메시지 -->
+        <div id="toastBox" class="hidden fixed bottom-6 right-6 z-50 bg-slate-800 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium fade-in">
+            <svg class="w-4 h-4 text-emerald-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            <span id="toastText">일정이 클립보드에 복사되었습니다.</span>
+        </div>
+
+        <!-- 상단 탭 바 -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 sm:mb-6 no-print">
+            <div class="grid grid-cols-3 sm:inline-flex w-full sm:w-auto p-1.5 rounded-2xl theme-soft-bg border theme-border gap-1">
+                <button id="tabTimeline" onclick="switchView('timeline')" class="px-2.5 sm:px-4 py-2.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold bg-white theme-accent-text shadow-2xs transition flex items-center justify-center gap-1.5">
+                    <svg class="w-4 h-4 shrink-0 hidden sm:inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+                    <span>항공 타임라인</span>
+                </button>
+                <button id="tabTable" onclick="switchView('table')" class="px-2.5 sm:px-4 py-2.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5">
+                    <svg class="w-4 h-4 shrink-0 hidden sm:inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="9" x2="9" y2="21"/></svg>
+                    <span>항공 요약 표</span>
+                </button>
+                <button id="tabItinerary" onclick="switchView('itinerary')" class="px-2.5 sm:px-4 py-2.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5">
+                    <svg class="w-4 h-4 shrink-0 hidden sm:inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                    <span>여행 세부 일정</span>
+                </button>
+            </div>
+        </div>
+                    <div class="flex flex-wrap items-center gap-2 no-print w-full lg:w-auto">
+                        <!-- 날짜 필터 선택 -->
+                        <select id="mapDayFilterSelect" onchange="setMapDayFilter(this.value)" class="w-full sm:w-auto max-w-full px-3 py-2 sm:py-1.5 rounded-xl border theme-border bg-white text-xs font-bold theme-title focus:outline-none">
+                            <option value="all">전체 저장 장소 보기</option>
+                        </select>
+                        <button onclick="toggleAddPlaceForm()" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 px-3 py-2 sm:py-1.5 rounded-xl bg-white hover:bg-sky-50 theme-accent-text text-xs font-semibold border theme-border transition">
+                            <span>+ 장소 핀 추가</span>
+                        </button>
+                        <button onclick="toggleMapCollapse()" id="toggleMapBtn" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 px-3 py-2 sm:py-1.5 rounded-xl theme-soft-bg hover:opacity-85 theme-accent-text text-xs font-semibold border theme-border transition">
+                            <span id="toggleMapBtnText">지도 접기</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 새 장소 핀 추가 폼 -->
+                <div id="addPlaceForm" class="hidden bg-sky-50/50 p-3.5 sm:p-4 border-b theme-border no-print">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-sm sm:text-xs mb-2.5">
+                        <input id="newPlaceName" type="text" placeholder="표시할 핀 이름 (예: 선한 목자의 교회)" class="px-3 py-2.5 sm:py-2 rounded-xl border theme-border bg-white focus:outline-none focus:border-sky-400">
+                        <select id="newPlaceRegion" class="px-3 py-2.5 sm:py-2 rounded-xl border theme-border bg-white focus:outline-none focus:border-sky-400">
+                            <option value="queenstown">퀸스타운·글레노키 권역</option>
+                            <option value="mtcook">테카포·마운트쿡 권역</option>
+                            <option value="wanaka">와나카 권역</option>
+                            <option value="fiordland">피오르드·남부 권역</option>
+                            <option value="canterbury">크라이스트처치·동부 권역</option>
+                            <option value="westcoast">웨스트코스트 권역</option>
+                        </select>
+                        <input id="newPlaceAddress" type="text" placeholder="주소 또는 장소명 (예: Church of the Good Shepherd, Tekapo)" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomSavedPlace();}" class="px-3 py-2.5 sm:py-2 rounded-xl border theme-border bg-white focus:outline-none focus:border-sky-400">
+                    </div>
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 text-sm sm:text-xs">
+                        <input id="newPlaceNote" type="text" placeholder="간단 메모 (예: 호수 뷰 포토 스팟, 브런치 맛집 등)" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomSavedPlace();}" class="flex-1 min-w-0 px-3 py-2.5 sm:py-2 rounded-xl border theme-border bg-white focus:outline-none focus:border-sky-400">
+                        <button id="saveNewPlaceBtn" onclick="addCustomSavedPlace()" class="px-5 py-2.5 sm:py-2 rounded-xl theme-btn-primary font-bold whitespace-nowrap shrink-0 shadow-2xs">주소 검색·저장</button>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-2">
+                        💡 뉴질랜드 영문 주소나 장소명(예: <code>42 Shotover Street, Queenstown</code> 또는 <code>Lake Pukaki</code>)을 입력하면 자동으로 위치를 찾아 핀을 찍어줍니다.
+                    </p>
+                </div>
+
+                <!-- 지도 본체 및 권역 필터 -->
+                <div id="mapBodyWrapper">
+                    <!-- 권역 필터 및 일정 추가 대상 Day 선택 바 -->
+                    <div class="px-3.5 sm:px-4 py-2.5 bg-slate-50/70 border-b theme-border flex flex-col md:flex-row md:items-center justify-between gap-2.5 text-xs">
+                        <div id="regionFilterBar" class="flex flex-wrap items-center gap-1.5">
+                            <!-- JS로 권역 필터 버튼 렌더링 -->
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="text-slate-500 font-medium">핀 추가 대상:</span>
+                            <select id="targetDaySelect" class="px-2.5 py-1.5 sm:py-1 rounded-lg border theme-border bg-white font-semibold theme-title focus:outline-none">
+                                <!-- JS로 Day 옵션 렌더링 -->
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Leaflet 지도 컨테이너 -->
+                    <div class="relative">
+                        <div id="nzTripMap" class="w-full h-[300px] sm:h-[420px]"></div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 no-print">
+                        <!-- 날짜 필터 선택 -->
+                        <select id="mapDayFilterSelect" onchange="setMapDayFilter(this.value)" class="px-3 py-1.5 rounded-xl border theme-border bg-white text-xs font-bold theme-title focus:outline-none">
+                            <option value="all">전체 저장 장소 보기</option>
+                        </select>
+                        <button onclick="toggleAddPlaceForm()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white hover:bg-sky-50 theme-accent-text text-xs font-semibold border theme-border transition">
+                            <span>+ 장소 핀 추가</span>
+                        </button>
+                        <button onclick="toggleMapCollapse()" id="toggleMapBtn" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl theme-soft-bg hover:opacity-85 theme-accent-text text-xs font-semibold border theme-border transition">
+                            <span id="toggleMapBtnText">지도 접기</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 새 장소 핀 추가 폼 -->
+                <div id="addPlaceForm" class="hidden bg-sky-50/50 p-4 border-b theme-border no-print">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs mb-2.5">
+                        <input id="newPlaceName" type="text" placeholder="표시할 핀 이름 (예: 선한 목자의 교회)" class="px-3 py-2 rounded-xl border theme-border bg-white focus:outline-none focus:border-sky-400">
+                        <select id="newPlaceRegion" class="px-3 py-2 rounded-xl border theme-border bg-white focus:outline-none focus:border-sky-400">
+                            <option value="queenstown">퀸스타운·글레노키 권역</option>
+                            <option value="mtcook">테카포·마운트쿡 권역</option>
+                            <option value="wanaka">와나카 권역</option>
+                            <option value="fiordland">피오르드·남부 권역</option>
+                            <option value="canterbury">크라이스트처치·동부 권역</option>
+                            <option value="westcoast">웨스트코스트 권역</option>
+                        </select>
+                        <input id="newPlaceAddress" type="text" placeholder="주소 또는 장소명 (예: Church of the Good Shepherd, Tekapo)" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomSavedPlace();}" class="px-3 py-2 rounded-xl border theme-border bg-white focus:outline-none focus:border-sky-400">
+                    </div>
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 text-xs">
+                        <input id="newPlaceNote" type="text" placeholder="간단 메모 (예: 호수 뷰 포토 스팟, 브런치 맛집 등)" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomSavedPlace();}" class="flex-1 min-w-0 px-3 py-2 rounded-xl border theme-border bg-white focus:outline-none focus:border-sky-400">
+                        <button id="saveNewPlaceBtn" onclick="addCustomSavedPlace()" class="px-5 py-2 rounded-xl theme-btn-primary font-bold whitespace-nowrap shrink-0 shadow-2xs">주소 검색·저장</button>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-2">
+                        💡 뉴질랜드 영문 주소나 장소명(예: <code>42 Shotover Street, Queenstown</code> 또는 <code>Lake Pukaki</code>)을 입력하면 자동으로 위치를 찾아 핀을 찍어줍니다.
+                    </p>
+                </div>
+
+                <!-- 지도 본체 및 권역 필터 -->
+                <div id="mapBodyWrapper">
+                    <!-- 권역 필터 및 일정 추가 대상 Day 선택 바 -->
+                    <div class="px-4 py-2.5 bg-slate-50/70 border-b theme-border flex flex-col md:flex-row md:items-center justify-between gap-2.5 text-xs">
+                        <div id="regionFilterBar" class="flex flex-wrap items-center gap-1.5">
+                            <!-- JS로 권역 필터 버튼 렌더링 -->
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="text-slate-500 font-medium">핀 추가 대상:</span>
+                            <select id="targetDaySelect" class="px-2.5 py-1 rounded-lg border theme-border bg-white font-semibold theme-title focus:outline-none">
+                                <!-- JS로 Day 옵션 렌더링 -->
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Leaflet 지도 컨테이너 -->
+                    <div class="relative">
+                        <div id="nzTripMap" class="w-full h-[360px] sm:h-[420px]"></div>
+                    </div>
+
+                    <!-- 하단 빠른 장소 칩 리스트 -->
+                    <div class="p-3.5 bg-white border-t theme-border">
+                        <div id="savedPlacesChipsLabel" class="text-[11px] font-bold text-slate-400 mb-2">저장된 장소 목록 (클릭 시 지도 이동)</div>
+                        <div id="savedPlacesChips" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1">
+                            <!-- JS로 장소 칩 렌더링 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white border theme-border rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="text-base sm:text-lg font-bold theme-title flex items-center gap-2">
+                            <svg class="w-5 h-5 theme-accent-text" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                            <span>일자별 여행 세부 일정 메모</span>
+                        </h2>
+                        <span id="filteredMemoBadge" class="hidden px-2.5 py-0.5 rounded-full theme-soft-bg theme-accent-text text-xs font-bold border theme-border"></span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                        뉴질랜드·싱가포르·브리즈번 체류 중 투어, 맛집, 숙소 체크인 일정을 확인하고 편집 모드에서 자유롭게 수정하세요.
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 shrink-0 no-print">
+                    <button id="addDayBtn" onclick="addItineraryDay()" class="hidden inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-sky-50 theme-accent-text text-sm font-semibold transition border theme-border shadow-2xs">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        <span>일차(Day) 추가</span>
+                    </button>
+                    <button id="toggleItineraryEditBtn" onclick="toggleItineraryEditMode()" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl theme-btn-primary text-sm font-semibold transition shadow-2xs">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path stroke-linecap="round" stroke-linejoin="round" d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        <span id="itineraryEditBtnText">일정 편집</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 일차별 일정 카드 리스트 -->
+            <div id="itineraryContainer" class="space-y-4">
+                <!-- JS로 동적 렌더링 -->
+            </div>
+        </div>
+
+        <!-- 여행 체크포인트 안내 -->
+        <section id="flightCheckpoints" class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white rounded-2xl p-5 border theme-border shadow-2xs">
+                <div class="w-9 h-9 rounded-xl theme-soft-bg theme-accent-text flex items-center justify-center mb-3">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                </div>
+                <h3 class="font-bold theme-title text-sm mb-1">싱가포르 환승 (SQ8577 → SQ297)</h3>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    SQ8577은 스쿠트항공(TR843) 공동운항편으로 <strong>창이공항(SIN) T1</strong>에 17:10 도착 후 <strong>SQ297(T3 19:50 출발)</strong>로 환승합니다. 약 2시간 40분 여유가 있으며 수하물은 크라이스트처치까지 연결됩니다.
+                </p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border theme-border shadow-2xs">
+                <div class="w-9 h-9 rounded-xl theme-soft-bg theme-accent-text flex items-center justify-center mb-3">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                </div>
+                <h3 class="font-bold theme-title text-sm mb-1">오클랜드 1박 체류 (2/8 → 2/9)</h3>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    2월 8일(월) 퀸스타운(ZQN)에서 <strong>JQ298</strong>로 오클랜드 국내선 청사에 도착 후 수하물을 찾고, 시내 또는 공항 근처 숙소에서 1박 후 다음 날(2/9) 국제선 청사로 이동합니다.
+                </p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border theme-border shadow-2xs">
+                <div class="w-9 h-9 rounded-xl theme-soft-bg theme-accent-text flex items-center justify-center mb-3">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
+                </div>
+                <h3 class="font-bold theme-title text-sm mb-1">예약번호 RL5NUV (2/9 귀국편)</h3>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    2월 9일(화) <strong>JQ150(08:00 출발)</strong>과 <strong>JQ53(11:05 출발)</strong>은 단일 예약번호(<strong>RL5NUV</strong>)로 묶인 연결편입니다. 브리즈번(BNE) 환승 대기 시간(약 2시간 25분) 동안 국제선 환승 구역으로 이동하세요.
+                </p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 하단 푸터 -->
+    <footer class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 text-center text-xs text-slate-500 border-t theme-border">
+        <p>※ 표시된 시간은 각 공항 현지 시각 기준이며, 계절(서머타임) 및 항공사 사정에 따라 변동될 수 있으므로 출발 전 항공권을 재확인하세요.</p>
+    </footer>
+
+    <script>
+        // 기본 항공편 데이터 (1/30 출국 SQ8577 -> SQ297 -> 2/8 JQ298 -> 2/9 JQ150(RL5NUV) -> JQ53(RL5NUV))
+        const DEFAULT_FLIGHTS = [
+            {
+                id: 'SQ8577',
+                flightNo: 'SQ 8577',
+                airline: '싱가포르항공 (스쿠트항공 TR843 공동운항)',
+                pnr: 'B7823C',
+                depDate: '1월 30일 (토)',
+                arrDate: '1월 30일 (토)',
+                depCode: 'ICN',
+                depCity: '인천 (T1)',
+                depTime: '11:25',
+                arrCode: 'SIN',
+                arrCity: '싱가포르 창이 (T1)',
+                arrTime: '17:10',
+                duration: '6시간 45분',
+                badge: '출국 1구간',
+                note: '1/30(토) 인천국제공항 제1여객터미널 출발 · 창이공항 T1 도착 후 T3 환승 (수하물 크라이스트처치까지 연결 확인)',
+                layoverNext: '창이공항 환승 대기 약 2시간 40분 (T1 → T3 이동)',
+                dateLocked: true
+            },
+            {
+                id: 'SQ297',
+                flightNo: 'SQ 297',
+                airline: '싱가포르항공 (Singapore Airlines)',
+                pnr: 'B7823C',
+                depDate: '1월 30일 (토)',
+                arrDate: '1월 31일 (일) (+1일)',
+                depCode: 'SIN',
+                depCity: '싱가포르 (T3)',
+                depTime: '19:50',
+                arrCode: 'CHC',
+                arrCity: '크라이스트처치',
+                arrTime: '10:40',
+                duration: '9시간 50분',
+                badge: '출국 2구간 · 기내 1박',
+                note: '1/31(일) 뉴질랜드 남섬 크라이스트처치(CHC) 도착 · 입국 심사 및 렌터카 픽업',
+                layoverNext: '',
+                dateLocked: true
+            },
+            {
+                id: 'JQ298',
+                flightNo: 'JQ 298',
+                airline: '젯스타 항공 (Jetstar)',
+                pnr: 'VQYK2T',
+                depDate: '2월 8일 (월)',
+                arrDate: '2월 8일 (월)',
+                depCode: 'ZQN',
+                depCity: '퀸스타운',
+                depTime: '17:30',
+                arrCode: 'AKL',
+                arrCity: '오클랜드 (국내선)',
+                arrTime: '19:20',
+                duration: '1시간 50분',
+                badge: '뉴질랜드 국내선',
+                note: '2/8(월) 오클랜드 국내선 청사 도착 후 수하물 수취 · 오클랜드 1박 숙박',
+                layoverNext: '',
+                dateLocked: true
+            },
+            {
+                id: 'JQ150',
+                flightNo: 'JQ 150',
+                airline: '젯스타 항공 (Jetstar)',
+                pnr: 'RL5NUV',
+                depDate: '2월 9일 (화)',
+                arrDate: '2월 9일 (화)',
+                depCode: 'AKL',
+                depCity: '오클랜드 (국제선)',
+                depTime: '08:00',
+                arrCode: 'BNE',
+                arrCity: '브리즈번 (국제선)',
+                arrTime: '08:40',
+                duration: '3시간 40분',
+                badge: '귀국 1구간 · 국제선',
+                note: '2/9(화) 오클랜드 국제선 청사 출발 (최소 2시간 30분 전 공항 도착 권장)',
+                layoverNext: '브리즈번 국제선 환승 대기 약 2시간 25분 (동일 예약번호 RL5NUV)',
+                dateLocked: true
+            },
+            {
+                id: 'JQ53',
+                flightNo: 'JQ 53',
+                airline: '젯스타 항공 (Jetstar)',
+                pnr: 'RL5NUV',
+                depDate: '2월 9일 (화)',
+                arrDate: '2월 9일 (화)',
+                depCode: 'BNE',
+                depCity: '브리즈번 (국제선)',
+                depTime: '11:05',
+                arrCode: 'ICN',
+                arrCity: '인천 (T1)',
+                arrTime: '19:55',
+                duration: '9시간 50분',
+                badge: '귀국 2구간 · 최종 도착',
+                note: '2/9(화) 인천국제공항 제1여객터미널(T1) 도착',
+                layoverNext: '',
+                dateLocked: true
+            }
+        ];
+
+        // 1/30 ~ 2/9 전체 여행 세부 일정 데이터
+        const DEFAULT_ITINERARY = [
+            {
+                id: 'day-1',
+                dayLabel: 'Day 1',
+                dateText: '1월 30일 (토)',
+                title: '인천 출발 → 싱가포르 경유 → 크라이스트처치행',
+                items: [
+                    { id: 'it-101', time: '08:30', duration: '2시간 55분', title: '인천공항 T1 도착 및 체크인·수하물 위탁 (예약번호: B7823C)', note: 'SQ8577 (11:25 출발) · 크라이스트처치까지 수하물 연결 확인' },
+                    { id: 'it-102', time: '17:10', duration: '2시간 40분', title: '싱가포르 창이공항 T1 도착 및 T3 환승 이동', note: '환승 대기 약 2시간 40분 · 스카이트레인 타고 T3 이동 및 식사' },
+                    { id: 'it-103', time: '19:50', duration: '9시간 50분', title: '싱가포르 출발 → 크라이스트처치행 (SQ297 · B7823C)', note: '기내 1박' }
+                ]
+            },
+            {
+                id: 'day-2',
+                dayLabel: 'Day 2',
+                dateText: '1월 31일 (일)',
+                title: '크라이스트처치 도착 · 애카로아 · 테카포 이동',
+                items: [
+                    { id: 'it-201', time: '10:40', duration: '1시간 30분', title: '크라이스트처치 공항(CHC) 도착 및 입국·렌터카 픽업', note: 'NZeTA, 여권, 국제운전면허증 준비' },
+                    { id: 'it-202', time: '오후', duration: '3시간', title: '리틀턴 항구 & 애카로아 비치 (펭귄 투어 / 돌고래 크루즈)', note: '프랑스풍 항구 마을 산책 및 점심 식사' },
+                    { id: 'it-203', time: '저녁', duration: '3시간 30분', title: '테카포 호수(Lake Tekapo) 이동 및 숙소 체크인', note: '숙박: 테카포 · 밤하늘 별 관측(다크스카이 보호구역)' }
+                ]
+            },
+            {
+                id: 'day-3',
+                dayLabel: 'Day 3',
+                dateText: '2월 1일 (월)',
+                title: '테카포 · 푸카키 호수 · 마운트쿡 후커밸리 트레킹',
+                items: [
+                    { id: 'it-301', time: '오전', duration: '1시간 30분', title: '테카포 호수 선한 목자의 교회 & 마운트 존(Mt. John) 전망대', note: '아스트로 카페에서 테카포 호수 전경 감상' },
+                    { id: 'it-302', time: '점심', duration: '1시간', title: '알파인 연어(High Country Salmon) & 푸카키 호수 전망대', note: '마운트쿡 알파인 연어 시식' },
+                    { id: 'it-303', time: '오후', duration: '3시간', title: '마운트쿡 후커밸리 트랙 (Hooker Valley Track)', note: '왕복 약 3시간 소요 · 편한 트레킹화 착용 · 숙박: 마운트쿡(또는 트와이젤)' }
+                ]
+            },
+            {
+                id: 'day-4',
+                dayLabel: 'Day 4',
+                dateText: '2월 2일 (화)',
+                title: '클레이 클리프 · 와나카 · 퀸스타운 이동',
+                items: [
+                    { id: 'it-401', time: '오전', duration: '2시간 30분', title: '클레이 클리프(Clay Cliffs) & 린디스 패스 드라이브 경유 와나카 이동', note: '남섬 대표 기암 절벽 및 고원 드라이브 코스 포토 스팟' },
+                    { id: 'it-402', time: '오후', duration: '3시간', title: '와나카 호수 & 와나카 비치 · Pembroke Patisserie', note: '와나카 시내 브런치 및 호수 산책' },
+                    { id: 'it-403', time: '저녁', duration: '1시간 15분', title: '카드로나(Cardrona) 경유 퀸스타운 도착 및 체크인', note: '숙박: 퀸스타운' }
+                ]
+            },
+            {
+                id: 'day-5',
+                dayLabel: 'Day 5',
+                dateText: '2월 3일 (수)',
+                title: '퀸스타운 · 글레노키 승마 & 스카이라인 루지',
+                items: [
+                    { id: 'it-501', time: '오전', duration: '3시간', title: '글레노키(Glenorchy) 드라이브 및 승마 체험', note: '반지의 제왕 촬영지 풍경 감상' },
+                    { id: 'it-502', time: '점심', duration: '1시간 30분', title: '퀸스타운 시내 퍼그버거(Fergburger) & 쿠키타임', note: '와카티푸 호숫가 피크닉' },
+                    { id: 'it-503', time: '오후', duration: '2시간 30분', title: '스카이라인 곤돌라 & 루지(Luge) 탑승', note: '봅스 피크 전망대에서 퀸스타운 파노라마 뷰 감상 · 숙박: 퀸스타운' }
+                ]
+            },
+            {
+                id: 'day-6',
+                dayLabel: 'Day 6',
+                dateText: '2월 4일 (목)',
+                title: '밀퍼드 사운드(Milford Sound) 종일 투어',
+                items: [
+                    { id: 'it-601', time: '오전', duration: '4시간', title: '퀸스타운 출발 → 테아나우 호수 · 거울호수 · 호머터널 경유', note: '왕복 이동 시간이 길어 일찍 출발 (투어 버스 또는 렌터카)' },
+                    { id: 'it-602', time: '점심', duration: '2시간', title: '밀퍼드 사운드 피오르드 크루즈 탑승', note: '마이터 피크, 보웬 폭포, 물개 서식지 관람' },
+                    { id: 'it-603', time: '저녁', duration: '4시간', title: '퀸스타운 복귀 및 저녁 식사', note: '숙박: 퀸스타운' }
+                ]
+            },
+            {
+                id: 'day-7',
+                dayLabel: 'Day 7',
+                dateText: '2월 5일 (금)',
+                title: '애로우타운 · 카와라우 번지 · 깁스턴 와이너리 · 크롬웰',
+                items: [
+                    { id: 'it-701', time: '오전', duration: '2시간', title: '애로우타운(Arrowtown) 금광 마을 산책 및 브런치', note: '아기자기한 상점가 및 애로우 강 산책' },
+                    { id: 'it-702', time: '오후', duration: '2시간 30분', title: '카와라우 다리(번지점프 구경) & 깁스턴 밸리 와이너리', note: '와인 테이스팅 및 점심' },
+                    { id: 'it-703', time: '늦은오후', duration: '1시간', title: '크롬웰(Cromwell) 과일가게(Jones Family Fruit Stall)', note: '신선한 체리·납작복숭아 및 리얼 과일 아이스크림 · 숙박: 퀸스타운' }
+                ]
+            },
+            {
+                id: 'day-8',
+                dayLabel: 'Day 8',
+                dateText: '2월 6일 (토)',
+                title: '퀸스타운 근교·자유 일정 (와카티푸 호수 & 액티비티)',
+                items: [
+                    { id: 'it-801', time: '오전', duration: '3시간 30분', title: 'TSS 언슬로우 증기선 & 월터 피크(Walter Peak) 농장 투어', note: '와카티푸 호수 유람 및 BBQ 런치' },
+                    { id: 'it-802', time: '오후', duration: '2시간', title: '퀸스타운 시내 카페 거리 및 Duck Island Ice Cream', note: '파타고니아 초콜릿·아이스크림 티타임' },
+                    { id: 'it-803', time: '저녁', duration: '2시간', title: '퀸스타운 시내 레스토랑 저녁 식사', note: '숙박: 퀸스타운' }
+                ]
+            },
+            {
+                id: 'day-9',
+                dayLabel: 'Day 9',
+                dateText: '2월 7일 (일)',
+                title: '퀸스타운 여유 일정 · 온센 핫풀 & 기념품 쇼핑',
+                items: [
+                    { id: 'it-901', time: '오전', duration: '2시간', title: '퀸스타운 가든 산책 및 시내 기념품 쇼핑', note: '마누카 꿀, 프로폴리스, 양모 제품 등 정리' },
+                    { id: 'it-902', time: '오후', duration: '1시간 30분', title: '온센 핫풀(Onsen Hot Pools) 프라이빗 온천', note: '숏오버 강 협곡 뷰 힐링 스파 (사전 예약 시간 확인)' },
+                    { id: 'it-903', time: '저녁', duration: '2시간', title: '퀸스타운 마지막 밤 저녁 식사 및 짐 패킹', note: '숙박: 퀸스타운' }
+                ]
+            },
+            {
+                id: 'day-10',
+                dayLabel: 'Day 10',
+                dateText: '2월 8일 (월)',
+                title: '퀸스타운 → 오클랜드 국내선 이동 및 1박',
+                items: [
+                    { id: 'it-1001', time: '오전', duration: '2시간', title: '퀸스타운 체크아웃 및 공항 이동 · 렌터카 반납', note: '15:30까지 퀸스타운 공항(ZQN) 도착 권장' },
+                    { id: 'it-1002', time: '17:30', duration: '1시간 50분', title: '퀸스타운 출발 → 오클랜드 도착 (JQ298 · 예약번호: VQYK2T)', note: '19:20 오클랜드 국내선 도착 후 수하물 수취' },
+                    { id: 'it-1003', time: '저녁', duration: '1시간', title: '오클랜드 숙소 체크인 및 저녁 식사', note: '다음날 아침 국제선(08:00) 탑승을 위해 공항 인근 또는 시내 숙박' }
+                ]
+            },
+            {
+                id: 'day-11',
+                dayLabel: 'Day 11',
+                dateText: '2월 9일 (화)',
+                title: '오클랜드 → 브리즈번 경유 → 인천 귀국',
+                items: [
+                    { id: 'it-1101', time: '05:30', duration: '2시간 30분', title: '오클랜드 국제선 청사 도착 및 수속 (예약번호: RL5NUV)', note: 'JQ150 (08:00 출발)' },
+                    { id: 'it-1102', time: '08:40', duration: '2시간 25분', title: '브리즈번 국제선 도착 및 환승 → JQ53 탑승 (11:05 출발)', note: '환승 대기 약 2시간 25분' },
+                    { id: 'it-1103', time: '19:55', duration: '9시간 50분', title: '인천국제공항 제1여객터미널(T1) 도착', note: '뉴질랜드 여행 종료' }
+                ]
+            }
+        ];
+
+        const STORAGE_FLIGHTS_KEY = 'nz_trip_flights_v7';
+        const STORAGE_ITINERARY_KEY = 'nz_trip_itinerary_v7';
+        const STORAGE_PLACES_KEY = 'nz_trip_saved_places_v1';
+
+        const REGION_META = {
+            all: { label: '전체 보기', color: '#2e668c' },
+            mtcook: { label: '테카포·마운트쿡', color: '#0284c7' },
+            wanaka: { label: '와나카', color: '#7c3aed' },
+            queenstown: { label: '퀸스타운·글레노키', color: '#e11d48' },
+            fiordland: { label: '피오르드·남부', color: '#059669' },
+            canterbury: { label: '크라이스트처치·동부', color: '#d97706' },
+            westcoast: { label: '웨스트코스트', color: '#475569' }
+        };
+
+        const DEFAULT_SAVED_PLACES = [
+            { id: 'pl-1', name: '테카포 호수 (Lake Tekapo)', region: 'mtcook', lat: -44.0047, lng: 170.4771, note: '밀키 블루 호수 & 별 관측 명소', mapUrl: 'https://maps.app.goo.gl/8kndQsDfJStcceyq5' },
+            { id: 'pl-2', name: '후커밸리 트랙 (Hooker Valley)', region: 'mtcook', lat: -43.7192, lng: 170.0964, note: '마운트쿡 대표 빙하 호수 트레킹', mapUrl: 'https://maps.app.goo.gl/x6gjctM7wqfRpzYh9' },
+            { id: 'pl-3', name: '씰리 탄스 (Sealy Tarns)', region: 'mtcook', lat: -43.7176, lng: 170.0725, note: '마운트쿡 계단 전망대 코스', mapUrl: 'https://maps.app.goo.gl/HqFd68tiCr4SHMqHA' },
+            { id: 'pl-4', name: '태즈먼 빙하 (Tasman Glacier)', region: 'mtcook', lat: -43.6946, lng: 170.1659, note: '빙하 호수 조망 및 보트 투어', mapUrl: 'https://maps.app.goo.gl/8N2kc9b8HC6yfz5g6' },
+            { id: 'pl-5', name: '알파인 연어 (High Country Salmon)', region: 'mtcook', lat: -44.2747, lng: 170.0987, note: '트위젤 인근 신선한 연어회 맛집', mapUrl: 'https://maps.app.goo.gl/isLEdLyXN98LnUYU6' },
+            { id: 'pl-6', name: '클레이 클리프 (Clay Cliffs)', region: 'mtcook', lat: -44.4872, lng: 169.8655, note: '오마라마 기암 점토 절벽 지형', mapUrl: 'https://maps.app.goo.gl/DhiriPbZ93cW9sLYA' },
+
+            { id: 'pl-7', name: '와나카 호수 (Lake Wānaka)', region: 'wanaka', lat: -44.6939, lng: 169.1321, note: '여유로운 호반 산책과 와나카 트리', mapUrl: 'https://maps.app.goo.gl/4F5jZdgK8N6tMeJTA' },
+            { id: 'pl-8', name: '와나카 비치 (Wānaka Beach)', region: 'wanaka', lat: -44.6967, lng: 169.1356, note: '호수와 산맥이 어우러진 해변 산책로', mapUrl: 'https://maps.app.goo.gl/vNnV4Jt5jQfPoQQQA' },
+            { id: 'pl-9', name: '로이즈 피크 (Roys Peak)', region: 'wanaka', lat: -44.6956, lng: 169.0487, note: '와나카 호수 파노라마 정상 트레킹', mapUrl: 'https://maps.app.goo.gl/fmYFuhKirMTJUYrf7' },
+            { id: 'pl-10', name: 'Pembroke Patisserie', region: 'wanaka', lat: -44.6778, lng: 169.1764, note: '알버트 타운 인기 페이스트리·브런치 카페', mapUrl: 'https://maps.app.goo.gl/LHtEqatTHkSoQHiRA' },
+            { id: 'pl-11', name: 'Aspiring Hut', region: 'wanaka', lat: -44.4554, lng: 168.7495, note: '마운트 어스파이어링 국립공원 산장', mapUrl: 'https://maps.app.goo.gl/chT9f3D8zkYcAaQn7' },
+
+            { id: 'pl-12', name: '퍼그버거 (Fergburger)', region: 'queenstown', lat: -45.0317, lng: 168.6593, note: '퀸스타운 시내 대표 수제버거 맛집', mapUrl: 'https://maps.app.goo.gl/KyNYqoqBbRRQhcJY7' },
+            { id: 'pl-13', name: '글레노키 (Glenorchy)', region: 'queenstown', lat: -44.8503, lng: 168.3879, note: '와카티푸 호수 북단 드라이브·승마 마을', mapUrl: 'https://maps.app.goo.gl/dbiqfHFMzyUZoeax8' },
+            { id: 'pl-14', name: '월터 피크 (Walter Peak)', region: 'queenstown', lat: -45.0596, lng: 168.5837, note: 'TSS 언슬로우 증기선 연계 고산 농장', mapUrl: 'https://maps.app.goo.gl/HH41n4GVBoNekNey5' },
+            { id: 'pl-15', name: 'Duck Island Ice Cream', region: 'queenstown', lat: -45.0312, lng: 168.6615, note: '개성 있는 수제 아이스크림 디저트', mapUrl: 'https://maps.app.goo.gl/bEktdKxCxtLizFXFA' },
+
+            { id: 'pl-16', name: '테아나우 호수 (Lake Te Anau)', region: 'fiordland', lat: -45.4145, lng: 167.7181, note: '밀퍼드 사운드 관문 호반 마을', mapUrl: 'https://maps.app.goo.gl/388ZsooCFog8EHVe7' },
+            { id: 'pl-17', name: '밀퍼드 사운드 (Milford Sound)', region: 'fiordland', lat: -44.6414, lng: 167.8974, note: '피오르드 협곡·폭포 크루즈 명소', mapUrl: 'https://maps.app.goo.gl/RCBCyg7LyHuGhFtN8' },
+            { id: 'pl-18', name: '더니든 (Dunedin)', region: 'fiordland', lat: -45.8788, lng: 170.5028, note: '오타고 반도 & 스코틀랜드풍 역사 도시', mapUrl: 'https://maps.app.goo.gl/u4av1AbGLvLEKQ757' },
+            { id: 'pl-19', name: '블러프 (Bluff)', region: 'fiordland', lat: -46.6003, lng: 168.3422, note: '뉴질랜드 남섬 최남단 항구 마을', mapUrl: 'https://maps.app.goo.gl/M1AY1K3fyeJMLboi9' },
+
+            { id: 'pl-20', name: '애카로아 비치 (Akaroa Beach)', region: 'canterbury', lat: -43.8037, lng: 172.9683, note: '뱅크스 반도 프랑스풍 항구 마을 해변', mapUrl: 'https://maps.app.goo.gl/MbSEipHttMAM5Qm86' },
+            { id: 'pl-21', name: '아써스 패스 (Arthur\'s Pass)', region: 'canterbury', lat: -42.9442, lng: 171.5633, note: '서던 알프스 횡단 산악 고개 마을', mapUrl: 'https://maps.app.goo.gl/YyEUoNxm7GWvF2Ze9' },
+            { id: 'pl-22', name: '카이코우라 (Kaikōura)', region: 'canterbury', lat: -42.4008, lng: 173.6814, note: '고래·물개 투어와 동해안 드라이브', mapUrl: 'https://maps.app.goo.gl/QP9mUomXnAavyCgQ8' },
+            { id: 'pl-23', name: '아벨 타스만 국립공원', region: 'canterbury', lat: -40.9167, lng: 172.9667, note: '남섬 북부 황금 해변 & 카약 국립공원', mapUrl: 'https://maps.app.goo.gl/H1C2fbaLCowqsbSc8' },
+
+            { id: 'pl-24', name: '프란츠요제프 빙하', region: 'westcoast', lat: -43.4375, lng: 170.1833, note: '웨스트코스트 열대우림·빙하 계곡', mapUrl: 'https://maps.app.goo.gl/5NUSqcGg5xtLWmAW6' },
+            { id: 'pl-25', name: '하스트 (Haast)', region: 'westcoast', lat: -43.8819, lng: 169.0422, note: '웨스트코스트와 내륙을 잇는 길목 마을', mapUrl: 'https://maps.app.goo.gl/HHgDAB9U3azDGnCf6' },
+            { id: 'pl-26', name: '하스트 패스 (Haast Pass)', region: 'westcoast', lat: -44.1067, lng: 169.3547, note: '서해안과 와나카를 잇는 원시림 고개길', mapUrl: 'https://maps.app.goo.gl/xigEUVh7G9WL8GPr9' },
+            { id: 'pl-27', name: '블루 풀즈 (Blue Pools)', region: 'westcoast', lat: -44.1619, lng: 169.2775, note: '하스트 패스 인근 맑고 푸른 계곡 산책로', mapUrl: 'https://maps.app.goo.gl/JpztFjQkrJZDoLe66' }
+        ];
+
+        let flights = loadData(STORAGE_FLIGHTS_KEY, DEFAULT_FLIGHTS);
+        let itineraryDays = loadData(STORAGE_ITINERARY_KEY, DEFAULT_ITINERARY);
+        let savedPlaces = loadData(STORAGE_PLACES_KEY, DEFAULT_SAVED_PLACES);
+        let currentView = 'timeline';
+        let isEditMode = false;
+        let isItineraryEditMode = false;
+        let selectedRegion = 'all';
+        let selectedMapDay = 'all';
+        let tripMap = null;
+        let markersLayer = null;
+        let routeLayer = null;
+        let markerById = {};
+        let customDayRoutes = loadData('nz_trip_custom_day_routes_v1', {});
+
+        function loadData(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(fallback));
+            } catch (e) {
+                return JSON.parse(JSON.stringify(fallback));
+            }
+        }
+
+        function saveFlights() {
+            try {
+                localStorage.setItem(STORAGE_FLIGHTS_KEY, JSON.stringify(flights));
+            } catch (e) {}
+        }
+
+        function saveItinerary() {
+            try {
+                localStorage.setItem(STORAGE_ITINERARY_KEY, JSON.stringify(itineraryDays));
+            } catch (e) {}
+            renderTargetDaySelect();
+        }
+
+        function saveCustomDayRoutes() {
+            try {
+                localStorage.setItem('nz_trip_custom_day_routes_v1', JSON.stringify(customDayRoutes));
+            } catch (e) {}
+        }
+        // 특정 일차(Day)에 포함된 저장 장소 매칭 (사용자 지정 경로 순서 우선 반영)
+        function getPlacesForDay(dayIdx) {
+            const day = itineraryDays[dayIdx];
+            if (!day) return [];
+
+            const matched = [];
+            const seenIds = new Set();
+
+            day.items.forEach(item => {
+                const combinedText = `${item.title || ''} ${item.note || ''}`.toLowerCase();
+                savedPlaces.forEach(place => {
+                    if (seenIds.has(place.id)) return;
+                    const koName = place.name.split('(')[0].trim().toLowerCase();
+                    const enMatch = place.name.match(/\(([^)]+)\)/);
+                    const enName = enMatch ? enMatch[1].trim().toLowerCase() : '';
+
+                    if ((koName && koName.length >= 2 && combinedText.includes(koName)) ||
+                        (enName && enName.length >= 3 && combinedText.includes(enName))) {
+                        seenIds.add(place.id);
+                        matched.push(place);
+                    }
+                });
+            });
+
+            const titleLower = (day.title || '').toLowerCase();
+            savedPlaces.forEach(place => {
+                if (seenIds.has(place.id)) return;
+                const koName = place.name.split('(')[0].trim().toLowerCase();
+                if (koName && koName.length >= 2 && titleLower.includes(koName)) {
+                    seenIds.add(place.id);
+                    matched.push(place);
+                }
+            });
+
+            const savedOrder = customDayRoutes[day.id];
+            if (Array.isArray(savedOrder) && savedOrder.length > 0) {
+                const orderMap = new Map(savedOrder.map((id, idx) => [id, idx]));
+                matched.sort((a, b) => {
+                    const idxA = orderMap.has(a.id) ? orderMap.get(a.id) : 9999;
+                    const idxB = orderMap.has(b.id) ? orderMap.get(b.id) : 9999;
+                    return idxA - idxB;
+                });
+            }
+
+            return matched;
+        }
+
+        function moveDayRoutePlace(placeId, direction) {
+            if (selectedMapDay === 'all') return;
+            const dayIdx = Number(selectedMapDay);
+            const day = itineraryDays[dayIdx];
+            if (!day) return;
+
+            const currentList = getPlacesForDay(dayIdx);
+            const ids = currentList.map(p => p.id);
+            const idx = ids.indexOf(placeId);
+            const targetIdx = idx + direction;
+            if (idx === -1 || targetIdx < 0 || targetIdx >= ids.length) return;
+
+            [ids[idx], ids[targetIdx]] = [ids[targetIdx], ids[idx]];
+            customDayRoutes[day.id] = ids;
+            saveCustomDayRoutes();
+            renderMapMarkers(false);
+            showToast('핀 경로 순서가 변경되었습니다.');
+        }
+
+        function resetDayRouteOrder() {
+            if (selectedMapDay === 'all') return;
+            const day = itineraryDays[Number(selectedMapDay)];
+            if (!day) return;
+            delete customDayRoutes[day.id];
+            saveCustomDayRoutes();
+            renderMapMarkers(false);
+            showToast('일정 순서대로 경로가 초기화되었습니다.');
+        }
+
+        function savePlaces() {
+            try {
+                localStorage.setItem(STORAGE_PLACES_KEY, JSON.stringify(savedPlaces));
+            } catch (e) {}
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById('toastBox');
+            const text = document.getElementById('toastText');
+            if (!box || !text) return;
+            text.textContent = msg;
+            box.classList.remove('hidden');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 2600);
+        }
+
+        function switchView(view) {
+            currentView = view;
+            const timelineView = document.getElementById('timelineView');
+            const tableView = document.getElementById('tableView');
+            const itineraryView = document.getElementById('itineraryView');
+            const checkpoints = document.getElementById('flightCheckpoints');
+            const tabTimeline = document.getElementById('tabTimeline');
+            const tabTable = document.getElementById('tabTable');
+            const tabItinerary = document.getElementById('tabItinerary');
+
+            const activeClass = 'px-4 py-2 rounded-xl text-sm font-bold bg-white theme-accent-text shadow-2xs transition flex items-center gap-1.5';
+            const inactiveClass = 'px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
+
+            timelineView.classList.add('hidden');
+            tableView.classList.add('hidden');
+            itineraryView.classList.add('hidden');
+
+            tabTimeline.className = inactiveClass;
+            tabTable.className = inactiveClass;
+            tabItinerary.className = inactiveClass;
+
+            if (view === 'timeline') {
+                timelineView.classList.remove('hidden');
+                checkpoints.classList.remove('hidden');
+                tabTimeline.className = activeClass;
+            } else if (view === 'table') {
+                tableView.classList.remove('hidden');
+                checkpoints.classList.remove('hidden');
+                tabTable.className = activeClass;
+            } else if (view === 'itinerary') {
+                itineraryView.classList.remove('hidden');
+                checkpoints.classList.add('hidden');
+                tabItinerary.className = activeClass;
+                initOrRefreshMap();
+            }
+        }
+
+        // 지도 초기화 및 리사이즈 갱신 (Esri 기본/지형/위성 타일 사용)
+        function initOrRefreshMap() {
+            if (typeof L === 'undefined') return;
+            if (!tripMap) {
+                tripMap = L.map('nzTripMap', {
+                    scrollWheelZoom: true
+                }).setView([-44.55, 169.35], 7);
+
+                const streetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                    attribution: 'Tiles &copy; Esri',
+                    maxZoom: 18
+                });
+
+                const topoLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+                    attribution: 'Tiles &copy; Esri',
+                    maxZoom: 18
+                });
+
+                const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                    attribution: 'Tiles &copy; Esri',
+                    maxZoom: 18
+                });
+
+                streetLayer.addTo(tripMap);
+                L.control.layers({
+                    '기본 지도': streetLayer,
+                    '지형 지도': topoLayer,
+                    '위성 지도': satelliteLayer
+                }).addTo(tripMap);
+
+                markersLayer = L.layerGroup().addTo(tripMap);
+                routeLayer = L.layerGroup().addTo(tripMap);
+                renderRegionFilters();
+                renderTargetDaySelect();
+                renderMapDayFilterSelect();
+                renderMapMarkers(false);
+            }
+            setTimeout(() => {
+                if (tripMap) tripMap.invalidateSize();
+            }, 120);
+        }
+
+        function toggleMapCollapse() {
+            const wrapper = document.getElementById('mapBodyWrapper');
+            const btnText = document.getElementById('toggleMapBtnText');
+            if (!wrapper || !btnText) return;
+            const isHidden = wrapper.classList.toggle('hidden');
+            btnText.textContent = isHidden ? '지도 펼치기' : '지도 접기';
+            if (!isHidden && tripMap) {
+                setTimeout(() => tripMap.invalidateSize(), 100);
+            }
+        }
+
+        function toggleAddPlaceForm() {
+            const form = document.getElementById('addPlaceForm');
+            if (form) form.classList.toggle('hidden');
+        }
+
+        function renderMapDayFilterSelect() {
+            const sel = document.getElementById('mapDayFilterSelect');
+            if (!sel) return;
+            const prevVal = selectedMapDay;
+            sel.innerHTML = `<option value="all">전체 저장 장소 보기 (${savedPlaces.length}곳)</option>` +
+                itineraryDays.map((d, idx) =>
+                    `<option value="${idx}">${d.dayLabel} (${d.dateText}) · ${d.title}</option>`
+                ).join('');
+            if (prevVal !== 'all' && Number(prevVal) >= itineraryDays.length) {
+                selectedMapDay = 'all';
+            }
+            sel.value = selectedMapDay;
+        }
+
+        function setMapDayFilter(dayVal) {
+            selectedMapDay = dayVal;
+            const targetSel = document.getElementById('targetDaySelect');
+            if (dayVal !== 'all' && targetSel) {
+                targetSel.value = dayVal;
+            }
+            renderRegionFilters();
+            renderMapMarkers(true);
+            renderItinerary();
+        }
+
+        function renderRegionFilters() {
+            const bar = document.getElementById('regionFilterBar');
+            if (!bar) return;
+
+            if (selectedMapDay !== 'all') {
+                const dayObj = itineraryDays[Number(selectedMapDay)];
+                bar.innerHTML = `
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="font-bold theme-accent-text">
+                            📅 ${dayObj ? `${dayObj.dayLabel} (${dayObj.dateText})` : ''} 일정 장소 & 동선 표시 중
+                        </span>
+                        <button onclick="setMapDayFilter('all')" class="text-sky-600 hover:underline font-bold">
+                            전체 보기 복귀
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            bar.innerHTML = Object.entries(REGION_META).map(([key, meta]) => {
+                const active = selectedRegion === key;
+                return `
+                    <button onclick="setRegionFilter('${key}')"
+                        class="px-2.5 py-1 rounded-full text-xs font-semibold transition flex items-center gap-1.5 border ${active ? 'bg-slate-800 text-white border-slate-800 shadow-2xs' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}">
+                        <span class="w-2 h-2 rounded-full" style="background-color:${meta.color}"></span>
+                        <span>${meta.label}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function setRegionFilter(regionKey) {
+            selectedRegion = regionKey;
+            renderRegionFilters();
+            renderMapMarkers(true);
+        }
+
+        function renderTargetDaySelect() {
+            const sel = document.getElementById('targetDaySelect');
+            if (!sel) return;
+            const prevVal = sel.value;
+            sel.innerHTML = itineraryDays.map((d, idx) =>
+                `<option value="${idx}">${d.dayLabel} (${d.dateText})</option>`
+            ).join('');
+            if (prevVal && Number(prevVal) < itineraryDays.length) {
+                sel.value = prevVal;
+            } else if (itineraryDays.length > 2) {
+                sel.value = '2';
+            }
+        }
+
+        function renderMapMarkers(fitBounds = false) {
+            if (!tripMap || !markersLayer || !routeLayer) return;
+            markersLayer.clearLayers();
+            routeLayer.clearLayers();
+            markerById = {};
+
+            const isDayFiltered = selectedMapDay !== 'all';
+            const filtered = isDayFiltered
+                ? getPlacesForDay(Number(selectedMapDay))
+                : (selectedRegion === 'all'
+                    ? savedPlaces
+                    : savedPlaces.filter(p => p.region === selectedRegion));
+
+            const bounds = [];
+
+            filtered.forEach((place, idx) => {
+                const meta = REGION_META[place.region] || REGION_META.all;
+                const pinColor = isDayFiltered ? '#2e668c' : meta.color;
+                const pinText = isDayFiltered ? `${idx + 1}` : '•';
+
+                const icon = L.divIcon({
+                    className: 'custom-nz-pin',
+                    html: `<div style="width:26px;height:26px;border-radius:9999px;background:${pinColor};border:3px solid #ffffff;box-shadow:0 3px 10px rgba(15,23,42,0.35);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:800;">${pinText}</div>`,
+                    iconSize: [26, 26],
+                    iconAnchor: [13, 13],
+                    popupAnchor: [0, -12]
+                });
+
+                const googleLinkHtml = place.mapUrl
+                    ? `<a href="${place.mapUrl}" target="_blank" rel="noopener noreferrer" style="color:#0284c7;font-weight:600;text-decoration:underline;">구글맵 열기 ↗</a>`
+                    : `<a href="https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}" target="_blank" rel="noopener noreferrer" style="color:#0284c7;font-weight:600;text-decoration:underline;">구글맵 열기 ↗</a>`;
+
+                const popupHtml = `
+                    <div style="min-width:205px;font-family:'Inter','Noto Sans KR',sans-serif;">
+                        <div style="font-size:10px;font-weight:700;color:${meta.color};margin-bottom:2px;">${meta.label}</div>
+                        <div style="font-size:13px;font-weight:800;color:#0f172a;margin-bottom:4px;">${isDayFiltered ? `${idx + 1}. ` : ''}${place.name}</div>
+                        ${place.note ? `<div style="font-size:11px;color:#475569;margin-bottom:8px;line-height:1.4;">${place.note}</div>` : ''}
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:6px;border-top:1px solid #e2e8f0;font-size:11px;">
+                            ${googleLinkHtml}
+                            <div style="display:flex;align-items:center;gap:4px;">
+                                <button onclick="deleteSavedPlace('${place.id}')" style="background:#fff1f2;color:#e11d48;border:1px solid #fecdd3;border-radius:8px;padding:4px 7px;font-weight:700;cursor:pointer;">삭제</button>
+                                <button onclick="addPlaceToItinerary('${place.id}')" style="background:#7db9e3;color:#fff;border:none;border-radius:8px;padding:4px 9px;font-weight:700;cursor:pointer;">+ 일정 추가</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                const marker = L.marker([place.lat, place.lng], { icon }).bindPopup(popupHtml);
+                marker.addTo(markersLayer);
+                markerById[place.id] = marker;
+                bounds.push([place.lat, place.lng]);
+            });
+
+            if (isDayFiltered && bounds.length >= 2) {
+                L.polyline(bounds, {
+                    color: '#2e668c',
+                    weight: 3,
+                    opacity: 0.75,
+                    dashArray: '6, 8'
+                }).addTo(routeLayer);
+            }
+
+            if (fitBounds && bounds.length > 0) {
+                if (bounds.length === 1) {
+                    tripMap.setView(bounds[0], 11);
+                } else {
+                    tripMap.fitBounds(bounds, { padding: [36, 36], maxZoom: 11 });
+                }
+            }
+
+            renderSavedPlacesChips(filtered, isDayFiltered);
+        }
+
+        function renderSavedPlacesChips(list, isDayFiltered) {
+            const box = document.getElementById('savedPlacesChips');
+            const labelEl = document.getElementById('savedPlacesChipsLabel');
+            if (!box) return;
+
+            const currentDayObj = isDayFiltered ? itineraryDays[Number(selectedMapDay)] : null;
+            const hasCustomOrder = Boolean(currentDayObj && Array.isArray(customDayRoutes[currentDayObj.id]));
+
+            if (labelEl) {
+                labelEl.innerHTML = isDayFiltered
+                    ? `<div class="flex flex-wrap items-center justify-between gap-2">
+                        <span>선택한 날짜의 경로 순서 (${list.length}곳 · ◀▶ 버튼으로 순서 변경)</span>
+                        ${hasCustomOrder ? `<button onclick="resetDayRouteOrder()" class="text-[11px] text-sky-600 hover:underline font-bold">일정 기본순 초기화</button>` : ''}
+                       </div>`
+                    : `저장된 장소 목록 (${list.length}곳 · 클릭 시 지도 이동)`;
+            }
+
+            if (list.length === 0) {
+                box.innerHTML = `<span class="text-xs text-slate-400">해당 날짜 일정에 매칭된 저장 장소가 없습니다.</span>`;
+                return;
+            }
+
+            box.innerHTML = list.map((place, idx) => {
+                const meta = REGION_META[place.region] || REGION_META.all;
+                return `
+                    <div class="inline-flex items-center rounded-full bg-slate-50 hover:bg-sky-50 border border-slate-200 text-xs font-medium text-slate-700 transition overflow-hidden">
+                        ${isDayFiltered ? `
+                            <button onclick="moveDayRoutePlace('${place.id}', -1)" ${idx === 0 ? 'disabled' : ''} title="앞 순서로 이동"
+                                class="pl-2 pr-1 py-1 text-[10px] font-bold ${idx === 0 ? 'text-slate-300 cursor-not-allowed' : 'text-sky-600 hover:bg-sky-100'}">◀</button>
+                        ` : ''}
+                        <button onclick="focusPlaceOnMap('${place.id}')"
+                            class="inline-flex items-center gap-1.5 ${isDayFiltered ? 'px-1.5' : 'pl-2.5 pr-1.5'} py-1">
+                            ${isDayFiltered
+                                ? `<span class="w-4 h-4 rounded-full bg-slate-700 text-white text-[10px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>`
+                                : `<span class="w-2 h-2 rounded-full shrink-0" style="background-color:${meta.color}"></span>`}
+                            <span>${place.name}</span>
+                        </button>
+                        ${isDayFiltered ? `
+                            <button onclick="moveDayRoutePlace('${place.id}', 1)" ${idx === list.length - 1 ? 'disabled' : ''} title="뒷 순서로 이동"
+                                class="px-1 py-1 text-[10px] font-bold ${idx === list.length - 1 ? 'text-slate-300 cursor-not-allowed' : 'text-sky-600 hover:bg-sky-100'}">▶</button>
+                        ` : ''}
+                        <button onclick="deleteSavedPlace('${place.id}')" title="핀 삭제"
+                            class="pr-2 pl-1 py-1 text-slate-400 hover:text-rose-500 font-bold leading-none transition">×</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function deleteSavedPlace(placeId) {
+            const idx = savedPlaces.findIndex(p => p.id === placeId);
+            if (idx === -1) return;
+            const removedName = savedPlaces[idx].name;
+            savedPlaces.splice(idx, 1);
+            savePlaces();
+            renderMapDayFilterSelect();
+            renderMapMarkers(false);
+            showToast(`'${removedName}' 핀이 삭제되었습니다.`);
+        }
+
+        function focusPlaceOnMap(placeId) {
+            const place = savedPlaces.find(p => p.id === placeId);
+            if (!place || !tripMap) return;
+            tripMap.setView([place.lat, place.lng], 11, { animate: true });
+            const marker = markerById[placeId];
+            if (marker) {
+                marker.openPopup();
+            }
+        }
+
+        function addPlaceToItinerary(placeId) {
+            const place = savedPlaces.find(p => p.id === placeId);
+            const sel = document.getElementById('targetDaySelect');
+            const dIdx = sel ? Number(sel.value) : 0;
+            if (!place || !itineraryDays[dIdx]) return;
+
+            itineraryDays[dIdx].items.push({
+                id: 'it-' + Date.now(),
+                time: '오후',
+                duration: '',
+                title: place.name,
+                note: place.note || ''
+            });
+            saveItinerary();
+            renderItinerary();
+            if (selectedMapDay !== 'all') {
+                renderMapMarkers(false);
+            }
+            showToast(`'${place.name}'이(가) ${itineraryDays[dIdx].dayLabel} 일정에 추가되었습니다.`);
+        }
+
+        async function addCustomSavedPlace() {
+            const nameEl = document.getElementById('newPlaceName');
+            const regionEl = document.getElementById('newPlaceRegion');
+            const addressEl = document.getElementById('newPlaceAddress');
+            const noteEl = document.getElementById('newPlaceNote');
+            const saveBtn = document.getElementById('saveNewPlaceBtn');
+
+            const name = (nameEl?.value || '').trim();
+            const addressQuery = (addressEl?.value || '').trim();
+
+            if (!name || !addressQuery) {
+                showToast('표시할 핀 이름과 주소(또는 장소명)를 모두 입력해 주세요.');
+                return;
+            }
+
+            let lat = null;
+            let lng = null;
+
+            // 혹시 위도, 경도 숫자를 직접 입력한 경우에도 호환 처리
+            const coordParts = addressQuery.split(',').map(s => parseFloat(s.trim()));
+            if (coordParts.length === 2 && !Number.isNaN(coordParts[0]) && !Number.isNaN(coordParts[1]) &&
+                Math.abs(coordParts[0]) <= 90 && Math.abs(coordParts[1]) <= 180) {
+                lat = coordParts[0];
+                lng = coordParts[1];
+            } else {
+                if (saveBtn) {
+                    saveBtn.disabled = true;
+                    saveBtn.textContent = '검색 중...';
+                }
+                try {
+                    // 1순위: Esri World Geocoding Service (뉴질랜드 우선 검색)
+                    const esriUrl = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=${encodeURIComponent(addressQuery)}&sourceCountry=NZL&maxLocations=1&f=json`;
+                    const esriRes = await fetch(esriUrl);
+                    if (esriRes.ok) {
+                        const esriData = await esriRes.json();
+                        if (esriData.candidates && esriData.candidates.length > 0) {
+                            lat = esriData.candidates[0].location.y;
+                            lng = esriData.candidates[0].location.x;
+                        }
+                    }
+
+                    // 2순위: 국가 제한 없이 재검색 (오클랜드/싱가포르/브리즈번 등 포함)
+                    if (lat === null || lng === null) {
+                        const globalUrl = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=${encodeURIComponent(addressQuery)}&maxLocations=1&f=json`;
+                        const globalRes = await fetch(globalUrl);
+                        if (globalRes.ok) {
+                            const globalData = await globalRes.json();
+                            if (globalData.candidates && globalData.candidates.length > 0) {
+                                lat = globalData.candidates[0].location.y;
+                                lng = globalData.candidates[0].location.x;
+                            }
+                        }
+                    }
+                } catch (err) {
+                    // 네트워크 오류 시 아래 안내 메시지 처리
+                } finally {
+                    if (saveBtn) {
+                        saveBtn.disabled = false;
+                        saveBtn.textContent = '주소 검색·저장';
+                    }
+                }
+            }
+
+            if (lat === null || lng === null) {
+                showToast('입력한 주소를 찾지 못했습니다. 영문 도로명이나 구체적인 장소명으로 다시 검색해 보세요.');
+                return;
+            }
+
+            const newPlace = {
+                id: 'pl-' + Date.now(),
+                name,
+                region: regionEl ? regionEl.value : 'queenstown',
+                lat,
+                lng,
+                note: (noteEl?.value || '').trim() || addressQuery,
+                mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressQuery)}`
+            };
+
+            savedPlaces.unshift(newPlace);
+            savePlaces();
+            selectedMapDay = 'all';
+            selectedRegion = 'all';
+            renderMapDayFilterSelect();
+            renderRegionFilters();
+            renderMapMarkers(false);
+            renderItinerary();
+            focusPlaceOnMap(newPlace.id);
+
+            if (nameEl) nameEl.value = '';
+            if (addressEl) addressEl.value = '';
+            if (noteEl) noteEl.value = '';
+            toggleAddPlaceForm();
+            showToast(`'${newPlace.name}' 주소 위치를 찾아 지도에 핀을 추가했습니다.`);
+        }
+
+        // 항공 스케줄 편집 모드 토글
+        function toggleEditMode() {
+            isEditMode = !isEditMode;
+            const btnText = document.getElementById('editBtnText');
+            if (btnText) {
+                btnText.textContent = isEditMode ? '수정 완료' : '날짜·시간 수정';
+            }
+            if (currentView === 'itinerary') {
+                switchView('timeline');
+            }
+            renderTimeline();
+            renderTable();
+            if (!isEditMode) {
+                showToast('변경된 항공 스케줄이 저장되었습니다.');
+            }
+        }
+
+        // 여행 세부 일정 편집 모드 토글
+        function toggleItineraryEditMode() {
+            isItineraryEditMode = !isItineraryEditMode;
+            const btnText = document.getElementById('itineraryEditBtnText');
+            const addDayBtn = document.getElementById('addDayBtn');
+            if (btnText) {
+                btnText.textContent = isItineraryEditMode ? '편집 완료' : '일정 편집';
+            }
+            if (addDayBtn) {
+                if (isItineraryEditMode) {
+                    addDayBtn.classList.remove('hidden');
+                } else {
+                    addDayBtn.classList.add('hidden');
+                }
+            }
+            renderItinerary();
+            if (!isItineraryEditMode) {
+                if (selectedMapDay !== 'all') {
+                    renderMapMarkers(false);
+                }
+                showToast('변경된 여행 세부 일정이 저장되었습니다.');
+            }
+        }
+
+        // 항공편 필드 업데이트
+        function updateFlightField(index, field, value) {
+            if (!flights[index]) return;
+            flights[index][field] = value;
+            saveFlights();
+            renderTable();
+        }
+
+        // 타임라인 카드 렌더링
+        function renderTimeline() {
+            const container = document.getElementById('timelineView');
+            if (!container) return;
+
+            container.innerHTML = flights.map((f, idx) => {
+                const isSQ = f.flightNo.startsWith('SQ');
+                const barClass = isSQ ? 'theme-bar-1' : 'theme-bar-2';
+
+                return `
+                <div class="flight-card bg-white rounded-2xl border theme-border shadow-2xs overflow-hidden fade-in">
+                    <div class="h-1.5 w-full ${barClass}"></div>
+                    <div class="p-5 sm:p-6">
+                        <!-- 상단 메타 정보 -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2.5 py-1 rounded-lg theme-soft-bg theme-accent-text text-xs font-bold border theme-border">
+                                    구간 ${idx + 1} · ${f.badge}
+                                </span>
+                                <span class="font-extrabold text-base sm:text-lg theme-title tracking-tight">
+                                    ${f.flightNo}
+                                </span>
+                                <span class="text-xs sm:text-sm text-slate-500 font-medium">
+                                    ${f.airline}
+                                </span>
+                            </div>
+                            <div class="text-xs font-semibold theme-accent-text bg-slate-50 px-3 py-1 rounded-full border border-slate-200/80">
+                                비행시간 ${f.duration}
+                            </div>
+                        </div>
+
+                        <!-- 출발 / 도착 메인 그리드 -->
+                        <div class="grid grid-cols-1 sm:grid-cols-11 items-center gap-4 py-2">
+                            <!-- 출발 -->
+                            <div class="sm:col-span-4 bg-slate-50/70 rounded-xl p-3.5 border border-slate-100">
+                                <div class="text-xs font-semibold theme-accent-text mb-1">
+                                    ${isEditMode
+                                        ? `<input type="text" value="${f.depDate}" onchange="updateFlightField(${idx}, 'depDate', this.value)" class="w-full px-2 py-1 rounded border theme-border bg-white text-xs font-semibold">`
+                                        : f.depDate}
+                                </div>
+                                <div class="flex items-baseline gap-2">
+                                    ${isEditMode
+                                        ? `<input type="text" value="${f.depTime}" onchange="updateFlightField(${idx}, 'depTime', this.value)" class="w-24 px-2 py-1 rounded border theme-border bg-white text-xl font-extrabold theme-title">`
+                                        : `<span class="text-2xl sm:text-3xl font-extrabold theme-title tracking-tight">${f.depTime}</span>`}
+                                    <span class="text-sm font-bold theme-accent-text">${f.depCode}</span>
+                                </div>
+                                <div class="text-xs sm:text-sm text-slate-600 font-medium mt-0.5">${f.depCity}</div>
+                            </div>
+
+                            <!-- 중앙 비행 경로 아이콘 -->
+                            <div class="sm:col-span-3 flex flex-col items-center justify-center py-1">
+                                <div class="flex items-center w-full gap-2 text-slate-300">
+                                    <div class="h-px flex-1 bg-slate-200"></div>
+                                    <div class="w-8 h-8 rounded-full theme-soft-bg theme-accent-text flex items-center justify-center border theme-border">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+                                    </div>
+                                    <div class="h-px flex-1 bg-slate-200"></div>
+                                </div>
+                                <span class="text-[11px] font-medium text-slate-400 mt-1">${f.duration}</span>
+                            </div>
+
+                            <!-- 도착 -->
+                            <div class="sm:col-span-4 bg-slate-50/70 rounded-xl p-3.5 border border-slate-100 sm:text-right">
+                                <div class="text-xs font-semibold theme-accent-text mb-1">
+                                    ${isEditMode
+                                        ? `<input type="text" value="${f.arrDate}" onchange="updateFlightField(${idx}, 'arrDate', this.value)" class="w-full px-2 py-1 rounded border theme-border bg-white text-xs font-semibold">`
+                                        : f.arrDate}
+                                </div>
+                                <div class="flex items-baseline sm:justify-end gap-2">
+                                    ${isEditMode
+                                        ? `<input type="text" value="${f.arrTime}" onchange="updateFlightField(${idx}, 'arrTime', this.value)" class="w-24 px-2 py-1 rounded border theme-border bg-white text-xl font-extrabold theme-title">`
+                                        : `<span class="text-2xl sm:text-3xl font-extrabold theme-title tracking-tight">${f.arrTime}</span>`}
+                                    <span class="text-sm font-bold theme-accent-text">${f.arrCode}</span>
+                                </div>
+                                <div class="text-xs sm:text-sm text-slate-600 font-medium mt-0.5">${f.arrCity}</div>
+                            </div>
+                        </div>
+
+                        <!-- 하단 안내 메모 -->
+                        <div class="mt-4 pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-600">
+                            <div class="flex items-start gap-1.5">
+                                <span class="theme-accent-text font-bold">•</span>
+                                ${isEditMode
+                                    ? `<input type="text" value="${f.note}" onchange="updateFlightField(${idx}, 'note', this.value)" class="w-full px-2 py-1 rounded border theme-border bg-white text-xs">`
+                                    : `<span>${f.note}</span>`}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                ${f.layoverNext ? `
+                <div class="flex items-center justify-center py-0.5">
+                    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full theme-soft-bg border theme-border text-xs font-semibold theme-accent-text">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        <span>${f.layoverNext}</span>
+                    </div>
+                </div>` : ''}
+                `;
+            }).join('');
+        }
+
+        // 요약 표 렌더링 (예약번호는 요약 표에만 표시)
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            if (!tbody) return;
+
+            tbody.innerHTML = flights.map((f, idx) => `
+                <tr class="hover:bg-sky-50/40 transition">
+                    <td class="py-3.5 px-4 align-top">
+                        <div class="font-bold text-xs theme-title">구간 ${idx + 1} · ${f.badge}</div>
+                        ${f.pnr ? `<span class="inline-block mt-1 px-2 py-0.5 rounded theme-pnr-badge text-[11px] font-bold tracking-wide">예약번호: ${f.pnr}</span>` : ''}
+                    </td>
+                    <td class="py-3.5 px-4 align-top">
+                        <div class="font-extrabold theme-title">${f.flightNo}</div>
+                        <div class="text-xs text-slate-500 mt-0.5">${f.airline}</div>
+                    </td>
+                    <td class="py-3.5 px-4 align-top">
+                        <div class="text-xs font-semibold theme-accent-text">${f.depDate}</div>
+                        <div class="font-bold text-slate-900 mt-0.5">${f.depTime} <span class="text-xs theme-accent-text">${f.depCode}</span></div>
+                        <div class="text-xs text-slate-500">${f.depCity}</div>
+                    </td>
+                    <td class="py-3.5 px-4 align-top">
+                        <div class="text-xs font-semibold theme-accent-text">${f.arrDate}</div>
+                        <div class="font-bold text-slate-900 mt-0.5">${f.arrTime} <span class="text-xs theme-accent-text">${f.arrCode}</span></div>
+                        <div class="text-xs text-slate-500">${f.arrCity}</div>
+                    </td>
+                    <td class="py-3.5 px-4 align-top text-xs font-semibold text-slate-600 whitespace-nowrap">
+                        ${f.duration}
+                    </td>
+                    <td class="py-3.5 px-4 align-top text-xs text-slate-600 leading-relaxed max-w-xs">
+                        ${f.note}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // 여행 세부 일정 렌더링 (공책 가로 줄 노트 스타일 + 보기/편집 모드 + 지도 날짜 필터 연동)
+        function renderItinerary() {
+            const container = document.getElementById('itineraryContainer');
+            const badge = document.getElementById('filteredMemoBadge');
+            if (!container) return;
+
+            const isFiltered = selectedMapDay !== 'all';
+            const visibleDays = itineraryDays
+                .map((day, dIdx) => ({ day, dIdx }))
+                .filter(({ dIdx }) => !isFiltered || Number(selectedMapDay) === dIdx);
+
+            if (badge) {
+                if (isFiltered && visibleDays.length > 0) {
+                    badge.textContent = `${visibleDays[0].day.dayLabel} (${visibleDays[0].day.dateText})만 표시 중`;
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            }
+
+            container.innerHTML = visibleDays.map(({ day, dIdx }) => `
+                <div class="itinerary-card bg-white rounded-2xl border theme-border px-5 sm:px-7 py-5 shadow-2xs">
+                    <!-- 공책 상단 일차 헤더 -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-1 border-b-2 theme-border"
+                         ${isItineraryEditMode ? `ondragover="handleDayDragOver(event, ${dIdx})" ondragleave="handleDayDragLeave(event)" ondrop="handleDayDrop(event, ${dIdx})"` : ''}>
+                        <div class="flex flex-wrap items-center gap-2 flex-1">
+                            ${isItineraryEditMode ? `
+                                <span draggable="true"
+                                      ondragstart="handleDayDragStart(event, ${dIdx})"
+                                      ondragend="handleDragEnd(event)"
+                                      title="드래그하여 일차 순서 변경"
+                                      class="cursor-grab active:cursor-grabbing text-slate-400 hover:text-sky-500 select-none px-1 text-base leading-none no-print">⋮⋮</span>
+                                <input type="text" value="${day.dayLabel}" onchange="updateDayField(${dIdx}, 'dayLabel', this.value)"
+                                    class="w-20 px-2.5 py-0.5 rounded-full theme-soft-bg theme-accent-text font-extrabold text-xs text-center border theme-border focus:outline-none">
+                                <input type="text" value="${day.dateText}" onchange="updateDayField(${dIdx}, 'dateText', this.value)"
+                                    placeholder="날짜"
+                                    class="w-32 px-1.5 py-0.5 text-slate-900 font-bold text-sm sm:text-base bg-sky-50/50 rounded border border-sky-200 focus:border-sky-400 focus:outline-none">
+                                <span class="text-slate-300 hidden sm:inline">|</span>
+                                <input type="text" value="${day.title}" onchange="updateDayField(${dIdx}, 'title', this.value)"
+                                    placeholder="일정 제목"
+                                    class="flex-1 min-w-[200px] px-2 py-0.5 font-extrabold text-base theme-title bg-sky-50/50 rounded border border-sky-200 focus:border-sky-400 focus:outline-none">
+                            ` : `
+                                <span class="px-2.5 py-0.5 rounded-full theme-soft-bg theme-accent-text font-extrabold text-xs text-center border theme-border">
+                                    ${day.dayLabel}
+                                </span>
+                                <span class="text-slate-900 font-bold text-sm sm:text-base">
+                                    ${day.dateText}
+                                </span>
+                                <span class="text-slate-300 hidden sm:inline">|</span>
+                                <h3 class="font-extrabold text-base theme-title">
+                                    ${day.title}
+                                </h3>
+                            `}
+                        </div>
+                        ${isItineraryEditMode ? `
+                            <div class="flex items-center gap-2 no-print shrink-0">
+                                <button onclick="addItineraryItem(${dIdx})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg theme-soft-bg hover:opacity-80 theme-accent-text text-xs font-semibold border theme-border transition">
+                                    + 줄 추가
+                                </button>
+                                <button onclick="removeItineraryDay(${dIdx})" class="px-2 py-1 rounded-lg text-xs text-slate-400 hover:text-rose-500 transition" title="일차 삭제">
+                                    삭제
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
+
+                    <!-- 공책 줄노트 본문 리스트 -->
+                    <div class="divide-y divide-sky-100/90 min-h-[28px]"
+                         ${isItineraryEditMode ? `ondragover="handleEmptyDayDragOver(event, ${dIdx})" ondrop="handleEmptyDayDrop(event, ${dIdx})"` : ''}>
+                        ${day.items.length === 0 ? `
+                            <p class="text-xs text-slate-400 py-4 text-center">
+                                ${isItineraryEditMode ? '작성된 일정이 없습니다. 우측 상단 [+ 줄 추가]를 눌러 적어보세요.' : '등록된 세부 일정이 없습니다.'}
+                            </p>
+                        ` : day.items.map((item, iIdx) => isItineraryEditMode ? `
+                            <div class="itinerary-row group flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5 py-2.5 px-1 hover:bg-sky-50/40 transition"
+                                 ondragover="handleItemDragOver(event, ${dIdx}, ${iIdx})"
+                                 ondragleave="handleItemDragLeave(event)"
+                                 ondrop="handleItemDrop(event, ${dIdx}, ${iIdx})">
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <span draggable="true"
+                                          ondragstart="handleItemDragStart(event, ${dIdx}, ${iIdx})"
+                                          ondragend="handleDragEnd(event)"
+                                          title="드래그하여 일정 순서 변경"
+                                          class="cursor-grab active:cursor-grabbing text-slate-400 hover:text-sky-500 select-none text-sm leading-none no-print">⋮⋮</span>
+                                    <span class="w-1.5 h-1.5 rounded-full bg-sky-300 shrink-0"></span>
+                                    <input type="text" value="${item.time || ''}" onchange="updateItemField(${dIdx}, ${iIdx}, 'time', this.value)"
+                                        placeholder="시간"
+                                        class="w-16 px-1.5 py-0.5 bg-sky-50/50 rounded text-xs sm:text-sm font-bold theme-accent-text border border-sky-200 focus:border-sky-400 focus:outline-none">
+                                    <input type="text" value="${item.duration || ''}" onchange="updateItemField(${dIdx}, ${iIdx}, 'duration', this.value)"
+                                        placeholder="소요시간"
+                                        class="w-24 px-1.5 py-0.5 bg-amber-50/60 rounded text-xs font-semibold text-amber-700 border border-amber-200 focus:border-amber-400 focus:outline-none">
+                                </div>
+                                <input type="text" value="${item.title || ''}" onchange="updateItemField(${dIdx}, ${iIdx}, 'title', this.value)"
+                                    placeholder="일정 내용을 입력하세요"
+                                    class="flex-1 min-w-[180px] px-2 py-0.5 bg-sky-50/50 rounded text-sm font-semibold text-slate-800 border border-sky-200 focus:border-sky-400 focus:outline-none">
+                                <div class="flex items-center gap-2 flex-1 min-w-[160px]">
+                                    <input type="text" value="${item.note || ''}" onchange="updateItemField(${dIdx}, ${iIdx}, 'note', this.value)"
+                                        placeholder="메모 추가..."
+                                        class="w-full px-2 py-0.5 bg-sky-50/50 rounded text-xs text-slate-600 border border-sky-200 focus:border-sky-400 focus:outline-none">
+                                    <button onclick="removeItineraryItem(${dIdx}, ${iIdx})" class="px-1.5 py-0.5 text-xs text-slate-400 hover:text-rose-500 transition no-print shrink-0" title="줄 삭제">
+                                        ✕
+                                    </button>
+                                </div>
+                            </div>
+                        ` : `
+                            <div class="itinerary-row flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-2.5 py-2.5 px-1">
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-sky-300 shrink-0"></span>
+                                    <span class="w-14 text-xs sm:text-sm font-bold theme-accent-text">${item.time || ''}</span>
+                                    ${item.duration ? `
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200/80 text-[11px] font-semibold whitespace-nowrap">
+                                            ⏱ ${item.duration}
+                                        </span>
+                                    ` : ''}
+                                </div>
+                                <div class="flex-1 min-w-[180px] text-sm font-semibold text-slate-800">
+                                    ${item.title || ''}
+                                </div>
+                                ${item.note ? `
+                                    <div class="flex-1 min-w-[160px] text-xs text-slate-500">
+                                        ${item.note}
+                                    </div>
+                                ` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addItineraryDay() {
+            const nextNum = itineraryDays.length + 1;
+            itineraryDays.push({
+                id: 'day-' + Date.now(),
+                dayLabel: `Day ${nextNum}`,
+                dateText: '날짜 입력',
+                title: '새로운 여행 일정',
+                items: [
+                    { id: 'it-' + Date.now(), time: '10:00', duration: '1시간', title: '방문 장소 또는 투어 입력', note: '' }
+                ]
+            });
+            saveItinerary();
+            renderItinerary();
+            showToast('새로운 일차 카드가 추가되었습니다.');
+        }
+
+        function removeItineraryDay(dIdx) {
+            itineraryDays.splice(dIdx, 1);
+            if (selectedMapDay !== 'all' && Number(selectedMapDay) >= itineraryDays.length) {
+                selectedMapDay = 'all';
+            }
+            saveItinerary();
+            renderRegionFilters();
+            renderMapMarkers(false);
+            renderItinerary();
+            showToast('선택한 일차가 삭제되었습니다.');
+        }
+
+        function addItineraryItem(dIdx) {
+            if (!itineraryDays[dIdx]) return;
+            itineraryDays[dIdx].items.push({
+                id: 'it-' + Date.now(),
+                time: '12:00',
+                duration: '',
+                title: '',
+                note: ''
+            });
+            saveItinerary();
+            renderItinerary();
+        }
+
+        function removeItineraryItem(dIdx, iIdx) {
+            if (!itineraryDays[dIdx]) return;
+            itineraryDays[dIdx].items.splice(iIdx, 1);
+            saveItinerary();
+            renderItinerary();
+            if (selectedMapDay !== 'all') {
+                renderMapMarkers(false);
+            }
+        }
+
+        function updateDayField(dIdx, field, value) {
+            if (!itineraryDays[dIdx]) return;
+            itineraryDays[dIdx][field] = value;
+            saveItinerary();
+        }
+
+        function updateItemField(dIdx, iIdx, field, value) {
+            if (!itineraryDays[dIdx] || !itineraryDays[dIdx].items[iIdx]) return;
+            itineraryDays[dIdx].items[iIdx][field] = value;
+            saveItinerary();
+            if (selectedMapDay !== 'all') {
+                renderMapMarkers(false);
+            }
+        }
+
+        // 일차(Day) 및 세부 일정 드래그 앤 드롭 상태 및 핸들러
+        let dragState = null;
+
+        function handleDayDragStart(e, dIdx) {
+            e.stopPropagation();
+            dragState = { type: 'day', dIdx };
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', `day:${dIdx}`);
+            const card = e.target.closest('.itinerary-card');
+            if (card) card.classList.add('opacity-50');
+        }
+
+        function handleDayDragOver(e, targetDIdx) {
+            if (!dragState || dragState.type !== 'day' || dragState.dIdx === targetDIdx) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            const card = e.currentTarget.closest('.itinerary-card');
+            if (card) card.classList.add('ring-2', 'ring-sky-300');
+        }
+
+        function handleDayDragLeave(e) {
+            const card = e.currentTarget.closest('.itinerary-card');
+            if (card) card.classList.remove('ring-2', 'ring-sky-300');
+        }
+
+        function handleDayDrop(e, targetDIdx) {
+            if (!dragState || dragState.type !== 'day') return;
+            e.preventDefault();
+            e.stopPropagation();
+            const fromIdx = dragState.dIdx;
+            dragState = null;
+            if (fromIdx === targetDIdx) {
+                renderItinerary();
+                return;
+            }
+            const [movedDay] = itineraryDays.splice(fromIdx, 1);
+            itineraryDays.splice(targetDIdx, 0, movedDay);
+            saveItinerary();
+            renderItinerary();
+            showToast('일차(Day) 순서가 변경되었습니다.');
+        }
+
+        function handleItemDragStart(e, dIdx, iIdx) {
+            e.stopPropagation();
+            dragState = { type: 'item', dIdx, iIdx };
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', `item:${dIdx}:${iIdx}`);
+            const row = e.target.closest('.itinerary-row');
+            if (row) row.classList.add('opacity-50', 'bg-sky-50');
+        }
+
+        function handleItemDragOver(e, targetDIdx, targetIIdx) {
+            if (!dragState || dragState.type !== 'item') return;
+            if (dragState.dIdx === targetDIdx && dragState.iIdx === targetIIdx) return;
+            e.preventDefault();
+            e.stopPropagation();
+            e.dataTransfer.dropEffect = 'move';
+            e.currentTarget.classList.add('border-t-2', 'border-sky-400', 'bg-sky-50/70');
+        }
+
+        function handleItemDragLeave(e) {
+            e.currentTarget.classList.remove('border-t-2', 'border-sky-400', 'bg-sky-50/70');
+        }
+
+        function handleItemDrop(e, targetDIdx, targetIIdx) {
+            if (!dragState || dragState.type !== 'item') return;
+            e.preventDefault();
+            e.stopPropagation();
+            const { dIdx: fromDIdx, iIdx: fromIIdx } = dragState;
+            dragState = null;
+
+            if (fromDIdx === targetDIdx && fromIIdx === targetIIdx) {
+                renderItinerary();
+                return;
+            }
+
+            const [movedItem] = itineraryDays[fromDIdx].items.splice(fromIIdx, 1);
+            let insertIdx = targetIIdx;
+            if (fromDIdx === targetDIdx && fromIIdx < targetIIdx) {
+                insertIdx = Math.max(0, targetIIdx);
+            }
+            itineraryDays[targetDIdx].items.splice(insertIdx, 0, movedItem);
+            saveItinerary();
+            renderItinerary();
+            if (selectedMapDay !== 'all') {
+                renderMapMarkers(false);
+            }
+            showToast('세부 일정 순서가 변경되었습니다.');
+        }
+
+        function handleEmptyDayDragOver(e, targetDIdx) {
+            if (!dragState || dragState.type !== 'item') return;
+            if (itineraryDays[targetDIdx].items.length > 0) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            e.currentTarget.classList.add('bg-sky-50/60', 'rounded-xl');
+        }
+
+        function handleEmptyDayDrop(e, targetDIdx) {
+            if (!dragState || dragState.type !== 'item') return;
+            if (itineraryDays[targetDIdx].items.length > 0) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const { dIdx: fromDIdx, iIdx: fromIIdx } = dragState;
+            dragState = null;
+
+            const [movedItem] = itineraryDays[fromDIdx].items.splice(fromIIdx, 1);
+            itineraryDays[targetDIdx].items.push(movedItem);
+            saveItinerary();
+            renderItinerary();
+            if (selectedMapDay !== 'all') {
+                renderMapMarkers(false);
+            }
+            showToast('세부 일정이 이동되었습니다.');
+        }
+
+        function handleDragEnd() {
+            dragState = null;
+            renderItinerary();
+        }
+
+        // 전체 일정 클립보드 복사 (iFrame 호환 execCommand 사용)
+        function copySchedule() {
+            const flightLines = flights.map((f, i) => {
+                const pnrStr = f.pnr ? ` [예약번호: ${f.pnr}]` : '';
+                return `${i + 1}. ${f.flightNo}${pnrStr} | ${f.depDate} ${f.depTime} ${f.depCity}(${f.depCode}) → ${f.arrDate} ${f.arrTime} ${f.arrCity}(${f.arrCode})`;
+            });
+
+            const itineraryLines = itineraryDays.map(day => {
+                const itemsText = day.items.length
+                    ? day.items.map(it => {
+                        const durStr = it.duration ? ` (${it.duration})` : '';
+                        const noteStr = it.note ? ` - ${it.note}` : '';
+                        return `  · [${it.time}]${durStr} ${it.title}${noteStr}`;
+                    }).join('\n')
+                    : '  · 등록된 일정 없음';
+                return `📅 ${day.dayLabel} (${day.dateText}) - ${day.title}\n${itemsText}`;
+            });
+
+            const fullText = [
+                '✈️ 복선이와 필수의 뉴질랜드 여행기 - 항공 스케줄 요약',
+                flightLines.join('\n'),
+                '',
+                '🗺️ 일자별 여행 세부 일정',
+                itineraryLines.join('\n\n')
+            ].join('\n');
+
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = fullText;
+            tempTextarea.style.position = 'fixed';
+            tempTextarea.style.left = '-9999px';
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('항공 및 여행 전체 일정이 복사되었습니다.');
+            } catch (err) {
+                showToast('복사에 실패했습니다. 직접 선택해 복사해 주세요.');
+            }
+            document.body.removeChild(tempTextarea);
+        }
+
+        // 초기 렌더링 실행
+        document.addEventListener('DOMContentLoaded', () => {
+            renderTimeline();
+            renderTable();
+            renderItinerary();
+        });
+    </script>
+</body>
+</html>
